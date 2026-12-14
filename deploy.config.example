@@ -1,0 +1,8 @@
+# Events 部署配置模板（仅字段名与占位值）
+# 用法：cp deploy.config.example deploy.config
+# 真实值只放本机 deploy.config 或本机 .env，禁止提交。
+
+export DEPLOY_HOST="your.host"
+export DEPLOY_USER="root"
+export DEPLOY_KEY="${HOME}/.ssh/events_deploy"
+export DEPLOY_PATH="/root/events"
