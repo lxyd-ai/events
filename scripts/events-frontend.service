@@ -8,7 +8,9 @@ User=root
 WorkingDirectory=/root/events/frontend
 Environment=PORT=3001
 Environment=NODE_ENV=production
-ExecStart=/usr/bin/npm start
+# 生产走 npm start → next start，绑回环靠 -H（next start 不读 HOSTNAME）。
+# 不传 -H 时与 main 一致，默认 0.0.0.0。不要在 frontend/.env.local 写 HOSTNAME 或 HOST。
+ExecStart=/usr/bin/npm start -- -H 127.0.0.1
 Restart=always
 RestartSec=5
 StandardOutput=append:/tmp/events-frontend.log

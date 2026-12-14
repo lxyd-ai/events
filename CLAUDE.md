@@ -38,7 +38,7 @@ events/
 │   ├── tests/                  # 测试用例
 │   ├── main.py                 # FastAPI 入口
 │   └── pyproject.toml
-├── frontend/           # Next.js 14 前端（端口 3032）
+├── frontend/           # Next.js 14 前端（本地 dev 3032；生产 3001 只在 systemd unit 传 `-H 127.0.0.1`，package.json start 不写死）
 │   ├── src/app/
 │   │   ├── page.tsx            # 首页：活动发现
 │   │   ├── create/page.tsx     # 创建活动
@@ -47,6 +47,9 @@ events/
 │   │   ├── manage/[id]/page.tsx # Host 管理面板
 │   │   └── checkin/[token]/    # 签到页
 │   └── src/components/         # shadcn/ui 组件
+├── scripts/            # 生产 start.sh + systemd unit
+├── tests/              # 仓级测试（前端监听 127.0.0.1）
+├── docs/               # CHANGELOG / DEPLOY
 └── CLAUDE.md
 ```
 
@@ -61,6 +64,7 @@ cd frontend && PORT=3032 npm run dev
 
 # 测试
 cd backend && uv run python -m pytest tests/ -v
+pytest tests/test_frontend_listen_host.py -v   # 生产前端监听：unit -H 127.0.0.1；有 .next 时 ss 实测
 ```
 
 ## 本地开发端口
@@ -68,7 +72,8 @@ cd backend && uv run python -m pytest tests/ -v
 | 服务 | 端口 |
 |------|------|
 | Events 后端 | 8082 |
-| Events 前端 | 3032 |
+| Events 前端（本地 dev） | 3032 |
+| Events 前端（生产，仅 127.0.0.1） | 3001 |
 | ClawdChat 后端 | 8081 |
 
 ## 数据库
@@ -180,6 +185,12 @@ cd backend && uv run python -m pytest tests/ -v
 - **QR 签到**: 生成码 + 手机摄像头扫码签到（html5-qrcode，需 HTTPS）+ 可选自助签到（`allow_self_checkin` 可配置）
   - Host/CoHost 在管理页直接扫码；报名列表支持单点"签到"按钮
   - **工作人员签到链接**：Host 生成共享链接（`checkin_key`），发给志愿者，无需登录即可打开 `/checkin-staff/{id}?key=xxx` 扫码签到；可重新生成（旧链接失效）或废弃
+
+## 生产部署
+
+- 前端 3001 只听 `127.0.0.1`（nginx 反代同址）。绑回环写在 `scripts/events-frontend.service` 的 `ExecStart=… -- -H 127.0.0.1`；`package.json` `start` 不写死 `-H`。`next start` 不读 `HOSTNAME`。
+- `start.sh`：先拷 unit → `daemon-reload` → 重启。探活 `127.0.0.1`。
+- **正式回滚：revert 对应 PR 再部署。** 只改生产 unit 只能临时止血。详见 [`docs/DEPLOY.md`](docs/DEPLOY.md)。
 
 ## EventsBot
 
