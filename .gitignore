@@ -15,10 +15,15 @@ build/
 venv/
 env/
 
-# Environment variables
+# Environment variables / local secrets
 .env
 .env.*
+.env*
 !.env.example
+!*.example
+
+# Local deploy secrets (copy from deploy.config.example)
+deploy.config
 
 # uv
 uv.lock

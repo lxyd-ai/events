@@ -121,6 +121,7 @@ done
 
 echo ""
 echo "🔧 配置 Nginx..."
+# 仓内 nginx.conf 为脱敏版（combined_masked）。生产 http{} 须已 include /etc/nginx/snippets/nginx-log-mask.conf
 cp -f "$PROJECT_DIR/nginx.conf" /etc/nginx/conf.d/events.conf
 
 nginx -t 2>&1 && echo "  Nginx 配置检查通过" || { echo "❌ Nginx 配置有误"; exit 1; }

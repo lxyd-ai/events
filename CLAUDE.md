@@ -48,8 +48,11 @@ events/
 │   │   └── checkin/[token]/    # 签到页
 │   └── src/components/         # shadcn/ui 组件
 ├── scripts/            # 生产 start.sh + systemd unit
-├── tests/              # 仓级测试（前端监听 127.0.0.1）
+├── tests/              # 仓级测试（前端监听 / 部署安全 / nginx -t fixture）
 ├── docs/               # CHANGELOG / DEPLOY
+├── deploy.sh           # 远程部署（专用 SSH 钥匙；deploy.config 不入库）
+├── deploy.config.example
+├── nginx.conf          # 拷到 conf.d；access_log 用 combined_masked
 └── CLAUDE.md
 ```
 
@@ -188,9 +191,12 @@ pytest tests/test_frontend_listen_host.py -v   # 生产前端监听：unit -H 12
 
 ## 生产部署
 
+- **配置不入库：** `cp deploy.config.example deploy.config`（或本机 `.env`）。`.gitignore` 排除 `deploy.config` 与 `.env*`。
+- **专用钥匙：** `deploy.sh` / `deploy-remote.sh` 用 `-i "$DEPLOY_KEY" -o IdentitiesOnly=yes -o BatchMode=yes -o PasswordAuthentication=no`。禁止口令登录；缺钥匙则退出。合入后旧部署方式失效。
+- **nginx 日志：** `nginx.conf` `access_log … combined_masked`。生产 `http {}` 须先 `include /etc/nginx/snippets/nginx-log-mask.conf`。`start.sh` 拷仓内脱敏版到 `/etc/nginx/conf.d/events.conf`。
 - 前端 3001 只听 `127.0.0.1`（nginx 反代同址）。绑回环写在 `scripts/events-frontend.service` 的 `ExecStart=… -- -H 127.0.0.1`；`package.json` `start` 不写死 `-H`。`next start` 不读 `HOSTNAME`。
 - `start.sh`：先拷 unit → `daemon-reload` → 重启。探活 `127.0.0.1`。
-- **正式回滚：revert 对应 PR 再部署。** 只改生产 unit 只能临时止血。详见 [`docs/DEPLOY.md`](docs/DEPLOY.md)。
+- **正式回滚：revert 对应 PR 再部署。** 详见 [`docs/DEPLOY.md`](docs/DEPLOY.md)。
 
 ## EventsBot
 
